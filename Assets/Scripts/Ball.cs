@@ -6,10 +6,18 @@ public class Ball : MonoBehaviour
 {
     public enum BallState { Free, Held, Flying }
 
-    [SerializeField] private float pickupRadius = 1.1f;
+    [Header("Take")]
+    [SerializeField] private float pickupRadius = 1.1f;   
     [SerializeField] private float maxPickupHeight = 2.3f;  
-    [SerializeField] private float pickupBlockTime = 0.4f;  
+    [SerializeField] private float pickupBlockTime = 0.4f; 
     [SerializeField] private float fallResetHeight = -3f;  
+
+    [Header("Dribble")]
+    [SerializeField] private float idleDribbleRate = 1.8f; 
+    [SerializeField] private float runDribbleRate = 3.2f;  
+    [SerializeField] private float runSpeedForMaxRate = 5f;
+    [SerializeField] private float raiseSpeed = 8f;         
+    [SerializeField] private float spinSpeed = 360f;        
 
     public BallState State { get; private set; } = BallState.Free;
     public PlayerController Holder { get; private set; }
@@ -19,11 +27,18 @@ public class Ball : MonoBehaviour
     private Collider _collider;
     private BasketballCourt _court;
     private float _pickupBlockedUntil;
+    private float _radius;
+
+    private float _dribblePhase; 
+    private float _holdBlend;    
 
     private void Awake()
     {
         Rb = GetComponent<Rigidbody>();
         _collider = GetComponent<Collider>();
+
+        SphereCollider sphere = GetComponent<SphereCollider>();
+        _radius = sphere.radius * transform.lossyScale.x;
     }
 
     public void Init(BasketballCourt court)
@@ -62,8 +77,26 @@ public class Ball : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (State == BallState.Held && Holder != null)
-            transform.position = Holder.HoldPoint.position;
+        if (State != BallState.Held || Holder == null)
+            return;
+
+        float speed = Holder.HorizontalSpeed;
+        float rate = Mathf.Lerp(idleDribbleRate, runDribbleRate, Mathf.Clamp01(speed / runSpeedForMaxRate));
+        _dribblePhase += rate * Time.deltaTime;
+
+        Vector3 hand = Holder.DribblePoint.position;
+        float floorY = Holder.FloorY + _radius;
+
+        float height01 = Mathf.Abs(Mathf.Cos(_dribblePhase * Mathf.PI));
+        Vector3 dribblePosition = new Vector3(hand.x, Mathf.Lerp(floorY, hand.y, height01), hand.z);
+
+        float targetBlend = Holder.IsCharging ? 1f : 0f;
+        _holdBlend = Mathf.MoveTowards(_holdBlend, targetBlend, raiseSpeed * Time.deltaTime);
+
+        transform.position = Vector3.Lerp(dribblePosition, Holder.HoldPoint.position, _holdBlend);
+
+        if (_holdBlend < 0.5f)
+            transform.Rotate(Holder.transform.right, spinSpeed * rate / 2f * Time.deltaTime, Space.World);
     }
 
     public void Attach(PlayerController holder)
@@ -72,7 +105,10 @@ public class Ball : MonoBehaviour
         State = BallState.Held;
         Rb.isKinematic = true;
         _collider.enabled = false;
-        transform.position = holder.HoldPoint.position;
+
+        _dribblePhase = 0f;
+        _holdBlend = 0f;
+        transform.position = holder.DribblePoint.position;
     }
 
     public void Launch(Vector3 velocity, PlayerController shooter)
@@ -80,6 +116,9 @@ public class Ball : MonoBehaviour
         Holder = null;
         LastShooter = shooter;
         State = BallState.Flying;
+
+        transform.position = shooter.HoldPoint.position;
+        Rb.position = shooter.HoldPoint.position;
 
         _collider.enabled = true;
         Rb.isKinematic = false;

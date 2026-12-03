@@ -185,7 +185,7 @@ public class BasketballCourt : MonoBehaviour
     private void UpdateUI()
     {
         scoreText.text = "X: " + _score[1] + "   O: " + _score[2];
-        timerText.text = _goldenPoint ? "∞" : Mathf.CeilToInt(_timeLeft).ToString();
+        timerText.text = _goldenPoint ? "--:--" : Mathf.CeilToInt(_timeLeft).ToString();
     }
 
     private string Name(int player) => player == 1 ? "X" : "O";

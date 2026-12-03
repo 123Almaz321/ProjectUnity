@@ -12,39 +12,53 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private KeyCode downKey = KeyCode.S;
     [SerializeField] private KeyCode leftKey = KeyCode.A;
     [SerializeField] private KeyCode rightKey = KeyCode.D;
-    [SerializeField] private KeyCode actionKey = KeyCode.Space; 
+    [SerializeField] private KeyCode actionKey = KeyCode.Space;
 
     [Header("Moving")]
     [SerializeField] private float moveSpeed = 6f;
-    [SerializeField] private float carrySpeedMultiplier = 0.85f;  
-    [SerializeField] private float chargeSpeedMultiplier = 0.35f;
+    [SerializeField] private float carrySpeedMultiplier = 0.85f;
+    [SerializeField] private float chargeSpeedMultiplier = 0.35f; 
     [SerializeField] private float turnSpeed = 14f;
 
-    [Header("Dash or steal")]
+    [Header("Dash steal")]
     [SerializeField] private float dashSpeed = 14f;
     [SerializeField] private float dashDuration = 0.18f;
     [SerializeField] private float dashCooldown = 0.8f;
     [SerializeField] private float stealRadius = 1.4f;
-    [SerializeField] private float stealImmunity = 1f; 
+    [SerializeField] private float stealImmunity = 1f;
 
     [Header("Throw")]
-    [SerializeField] private Transform holdPoint;
-    [SerializeField] private float chargeSpeed = 1.4f; 
+    [SerializeField] private Transform holdPoint;    
+    [SerializeField] private Transform dribblePoint;   
+    [SerializeField] private float chargeSpeed = 1.4f;  
     [SerializeField] private float launchAngle = 55f;
     [SerializeField] private float minPowerMultiplier = 0.85f;
     [SerializeField] private float maxPowerMultiplier = 1.15f;
-    [SerializeField] private Slider chargeBar;        
+    [SerializeField] private Slider chargeBar;          
 
     public int PlayerId => playerId;
     public Transform HoldPoint => holdPoint;
+    public Transform DribblePoint => dribblePoint != null ? dribblePoint : holdPoint;
     public Collider Col { get; private set; }
     public bool HasBall => _ball != null;
     public bool CanPickUp => !HasBall && _controlEnabled;
     public bool IsImmune => Time.time < _immuneUntil;
+    public bool IsCharging => _charging;
+    public float FloorY => Col.bounds.min.y;
+    public float HorizontalSpeed
+    {
+        get
+        {
+            Vector3 v = _rb.linearVelocity;
+            v.y = 0f;
+            return v.magnitude;
+        }
+    }
 
     private BasketballCourt _court;
     private Rigidbody _rb;
     private Ball _ball;
+    private PlayerAnimation _animation;
 
     private Vector3 _input;
     private bool _controlEnabled;
@@ -61,6 +75,7 @@ public class PlayerController : MonoBehaviour
     {
         _rb = GetComponent<Rigidbody>();
         Col = GetComponent<Collider>();
+        _animation = GetComponent<PlayerAnimation>();
         _rb.freezeRotation = true;
 
         if (chargeBar != null)
@@ -223,6 +238,9 @@ public class PlayerController : MonoBehaviour
         StopCharging();
 
         ball.Launch(velocity, this);
+
+        if (_animation != null)
+            _animation.PlayThrow();
     }
 
     private void StopCharging()
