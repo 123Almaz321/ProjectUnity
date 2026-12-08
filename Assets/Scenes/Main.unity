@@ -2385,7 +2385,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   miniGameScenes:
   - Basketball
-  miniGameHints: []
+  - Timing
+  - Fighting
+  miniGameHints:
+  - 'Basketball\nX: WASD + Space   O: Arrows + Enter'
+  - 'Timing\nX: Space   O: Enter'
+  - 'Fighting\nX: WASD + Space + LShift   O: Arrows + Enter + RShift'
   boardRoot: {fileID: 821121273}
   readyPanel: {fileID: 1618076924}
   readyText: {fileID: 1564095177}

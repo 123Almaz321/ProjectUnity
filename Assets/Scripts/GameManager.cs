@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -8,23 +9,22 @@ using TMPro;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
-
-    public event Action<int, int> OnMarkPlaced; 
+    public event Action<int, int> OnMarkPlaced;
 
     private enum State
     {
-        Ready,     
-        MiniGame,   
-        Placing,   
-        GameOver 
+        Ready,
+        MiniGame,
+        Placing,
+        GameOver
     }
 
-    [Header("Mini games")]
-    [SerializeField] private string[] miniGameScenes; 
-    [SerializeField] private string[] miniGameHints; 
+    [Header("Mini-games")]
+    [SerializeField] private string[] miniGameScenes;
+    [SerializeField] private string[] miniGameHints;
 
-    [Header("Links")]
-    [SerializeField] private GameObject boardRoot; 
+    [Header("References")]
+    [SerializeField] private GameObject boardRoot;
     [SerializeField] private GameObject readyPanel;
     [SerializeField] private TMP_Text readyText;
 
@@ -37,8 +37,10 @@ public class GameManager : MonoBehaviour
 
     private int[] _board = new int[9];
     private State _state;
-    private int _placingPlayer;    
+    private int _placingPlayer;
     private string _currentScene;
+    private readonly List<int> _gameBag = new List<int>();
+    private int _lastGameIndex = -1;
 
     public bool GameOver => _state == State.GameOver;
     public bool CanPlace => _state == State.Placing;
@@ -79,11 +81,11 @@ public class GameManager : MonoBehaviour
     {
         if (miniGameScenes == null || miniGameScenes.Length == 0)
         {
-            Debug.LogError("GameManager: No Mini Game Scenes");
+            Debug.LogError("GameManager: no scenes in Mini Game Scenes");
             return;
         }
 
-        int gameIndex = UnityEngine.Random.Range(0, miniGameScenes.Length);
+        int gameIndex = NextGameIndex();
         _currentScene = miniGameScenes[gameIndex];
 
         string hint = (miniGameHints != null && gameIndex < miniGameHints.Length
@@ -93,6 +95,33 @@ public class GameManager : MonoBehaviour
 
         SetPanelText(hint + "\n\nReady? Press SPACE to start", readyColor, readyFontSize);
         _state = State.Ready;
+    }
+
+    private int NextGameIndex()
+    {
+        int count = miniGameScenes.Length;
+        if (count == 1)
+            return 0;
+
+        if (_gameBag.Count == 0)
+        {
+            for (int i = 0; i < count; i++)
+                _gameBag.Add(i);
+
+            for (int i = count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (_gameBag[i], _gameBag[j]) = (_gameBag[j], _gameBag[i]);
+            }
+
+            if (_gameBag[0] == _lastGameIndex)
+                (_gameBag[0], _gameBag[count - 1]) = (_gameBag[count - 1], _gameBag[0]);
+        }
+
+        int index = _gameBag[0];
+        _gameBag.RemoveAt(0);
+        _lastGameIndex = index;
+        return index;
     }
 
     private void SetPanelText(string text, Color color, float size)
@@ -148,7 +177,7 @@ public class GameManager : MonoBehaviour
 
         _placingPlayer = winner;
         _state = State.Placing;
-        Debug.Log("Order: " + PlayerName(winner));
+        Debug.Log(PlayerName(winner) + " places a mark");
     }
 
 

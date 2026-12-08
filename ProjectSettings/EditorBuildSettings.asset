@@ -11,5 +11,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Basketball.unity
     guid: b2819e12c1b8d064e815e7d509422108
+  - enabled: 1
+    path: Assets/Scenes/Fighting.unity
+    guid: 717eb8675aa16a3479d30c059c7d6811
+  - enabled: 1
+    path: Assets/Scenes/Timing.unity
+    guid: 724b34c6599d5534c8806bff4d798ac3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
