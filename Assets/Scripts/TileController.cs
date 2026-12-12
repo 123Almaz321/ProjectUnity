@@ -12,6 +12,7 @@ public class TileController : MonoBehaviour
 
     private bool _hasSign;
     private bool _isHovered;
+    private bool _previewShown;
     private Vector3 _startPos;
 
     private void Start()
@@ -28,9 +29,10 @@ public class TileController : MonoBehaviour
 
     private void Update()
     {
-        Vector3 targetPosition = _startPos;
+        bool active = _isHovered && CanInteract();
 
-        if (_isHovered && CanInteract())
+        Vector3 targetPosition = _startPos;
+        if (active)
             targetPosition += Vector3.up * _hoverHeight;
 
         transform.localPosition = Vector3.Lerp(
@@ -38,6 +40,21 @@ public class TileController : MonoBehaviour
             targetPosition,
             _hoverSpeed * Time.deltaTime
         );
+
+        UpdatePreview(active);
+    }
+
+    private void UpdatePreview(bool show)
+    {
+        if (show == _previewShown || HoverPreview.Instance == null)
+            return;
+
+        _previewShown = show;
+
+        if (show)
+            HoverPreview.Instance.Show(transform, GameManager.Instance.PlacingPlayer);
+        else
+            HoverPreview.Instance.Hide(transform);
     }
 
     private bool CanInteract()

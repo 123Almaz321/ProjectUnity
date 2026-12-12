@@ -16,6 +16,7 @@ public class FightingGame : MonoBehaviour
     [Header("Rules")]
     [SerializeField] private float maxHp = 6f;
     [SerializeField] private float matchTime = 60f;
+    [SerializeField] private float endDelay = 3f;
 
     [Header("UI")]
     [SerializeField] private Slider hpBarX;
@@ -28,7 +29,6 @@ public class FightingGame : MonoBehaviour
     private float _timeLeft;
     private bool _suddenDeath;
     private bool _finished;
-
 
     private void Start()
     {
@@ -75,7 +75,6 @@ public class FightingGame : MonoBehaviour
             infoText.text = "";
     }
 
-
     private void Update()
     {
         if (!Playing || _suddenDeath)
@@ -106,7 +105,6 @@ public class FightingGame : MonoBehaviour
         timerText.text = "0";
     }
 
-
     public void OnDamage(Fighter victim)
     {
         UpdateUI();
@@ -130,13 +128,16 @@ public class FightingGame : MonoBehaviour
         Playing = false;
         SetControl(false);
 
+        Fighter loser = winner == fighterX ? fighterO : fighterX;
+        loser.Fall();
+
         infoText.text = reason + "\n" + winner.PlayerName + " wins!";
         StartCoroutine(FinishAfterDelay(winner.PlayerId));
     }
 
     private IEnumerator FinishAfterDelay(int winnerId)
     {
-        yield return new WaitForSeconds(2.5f);
+        yield return new WaitForSeconds(endDelay);
         MiniGameBridge.Finish(winnerId);
     }
 
@@ -146,7 +147,6 @@ public class FightingGame : MonoBehaviour
         fighterO.SetControl(enabled);
     }
 
-
     private void UpdateUI()
     {
         if (hpBarX != null) hpBarX.value = fighterX.Hp;
@@ -154,11 +154,6 @@ public class FightingGame : MonoBehaviour
 
         if (!_suddenDeath)
             timerText.text = Mathf.CeilToInt(_timeLeft).ToString();
-    }
-
-    private string FormatHp(float hp)
-    {
-        return hp.ToString("0.#") + " / " + maxHp.ToString("0.#");
     }
 
     private void OnDrawGizmosSelected()

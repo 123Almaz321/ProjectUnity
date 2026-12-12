@@ -1,14 +1,11 @@
 using System.Collections;
 using UnityEngine;
 
-// One boxer. Put it on the player root (PlayerX / PlayerO).
-// Moves freely around the ring (relative to the camera), always faces the opponent,
-// can punch and hold block.
 public class Fighter : MonoBehaviour
 {
     [Header("Player")]
     [SerializeField] private string playerName = "X";
-    [SerializeField] private int playerId = 1; // 1 = X, 2 = O
+    [SerializeField] private int playerId = 1;
 
     [Header("Controls")]
     [SerializeField] private KeyCode upKey = KeyCode.W;
@@ -21,27 +18,28 @@ public class Fighter : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private Animator animator;
     [SerializeField] private string idleState = "FightingIdle";
-    [SerializeField] private string walkState = "Run";        // leave empty to use idle while moving
+    [SerializeField] private string walkState = "Run";
     [SerializeField] private string punchState = "Punching";
     [SerializeField] private string blockState = "Block";
+    [SerializeField] private string fallState = "FallingDown";
     [SerializeField] private float crossFade = 0.1f;
 
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 3f;
     [SerializeField] private float turnSpeed = 15f;
-    [SerializeField] private float minGap = 1f;               // fighters can't get closer than this
+    [SerializeField] private float minGap = 1f;
 
     [Header("Punch")]
     [SerializeField] private float punchRange = 1.6f;
-    [SerializeField] private float punchHitDelay = 0.25f;     // when the fist connects in the animation
-    [SerializeField] private float punchDuration = 0.6f;      // full punch length (cooldown)
+    [SerializeField] private float punchHitDelay = 0.25f;
+    [SerializeField] private float punchDuration = 0.6f;
     [SerializeField] private float punchDamage = 1f;
     [SerializeField] private float blockedDamage = 0.5f;
 
     [Header("Hit reaction")]
-    [SerializeField] private float knockback = 0.4f;          // push distance on a clean hit
-    [SerializeField] private float blockedKnockback = 0.2f;   // push distance on a blocked hit
-    [SerializeField] private float hitStun = 0.3f;            // can't act after a clean hit
+    [SerializeField] private float knockback = 0.4f;
+    [SerializeField] private float blockedKnockback = 0.2f;
+    [SerializeField] private float hitStun = 0.3f;
 
     public string PlayerName => playerName;
     public int PlayerId => playerId;
@@ -54,13 +52,12 @@ public class Fighter : MonoBehaviour
     private Vector2 _arenaHalfSize;
 
     private bool _controlEnabled;
+    private bool _down;
     private bool _punching;
     private bool _moving;
     private float _stunUntil;
     private Coroutine _punchRoutine;
     private string _currentState;
-
-    // ===================== SETUP =====================
 
     public void Init(FightingGame game, Fighter opponent, float maxHp, Vector3 arenaCenter, Vector2 arenaHalfSize)
     {
@@ -89,24 +86,19 @@ public class Fighter : MonoBehaviour
         }
     }
 
-    // ===================== UPDATE =====================
-
     private void Update()
     {
-        if (_game == null)
+        if (_game == null || _down)
             return;
 
         bool stunned = Time.time < _stunUntil;
         bool canAct = _controlEnabled && !stunned;
 
-        // Block: hold the key (not while punching)
         IsBlocking = canAct && !_punching && Input.GetKey(blockKey);
 
-        // Punch
         if (canAct && !_punching && !IsBlocking && Input.GetKeyDown(punchKey))
             _punchRoutine = StartCoroutine(PunchRoutine());
 
-        // Movement (not while punching or blocking)
         Vector3 input = Vector3.zero;
         if (canAct && !_punching && !IsBlocking)
             input = ReadInput();
@@ -119,7 +111,6 @@ public class Fighter : MonoBehaviour
         UpdateAnimation();
     }
 
-    // Camera-relative input: "up" = away from the camera
     private Vector3 ReadInput()
     {
         float h = (Input.GetKey(rightKey) ? 1f : 0f) - (Input.GetKey(leftKey) ? 1f : 0f);
@@ -140,7 +131,6 @@ public class Fighter : MonoBehaviour
     {
         Vector3 newPos = transform.position + delta;
 
-        // Keep a gap from the opponent (can't walk through them)
         Vector3 fromOpponent = newPos - _opponent.transform.position;
         fromOpponent.y = 0f;
         if (fromOpponent.magnitude < minGap)
@@ -152,7 +142,6 @@ public class Fighter : MonoBehaviour
             newPos.z = pushed.z;
         }
 
-        // Stay inside the ring
         newPos.x = Mathf.Clamp(newPos.x, _arenaCenter.x - _arenaHalfSize.x, _arenaCenter.x + _arenaHalfSize.x);
         newPos.z = Mathf.Clamp(newPos.z, _arenaCenter.z - _arenaHalfSize.y, _arenaCenter.z + _arenaHalfSize.y);
         newPos.y = transform.position.y;
@@ -172,8 +161,6 @@ public class Fighter : MonoBehaviour
             ? target
             : Quaternion.Slerp(transform.rotation, target, turnSpeed * Time.deltaTime);
     }
-
-    // ===================== PUNCH =====================
 
     private IEnumerator PunchRoutine()
     {
@@ -208,13 +195,11 @@ public class Fighter : MonoBehaviour
         bool blocked = IsBlocking;
         Hp = Mathf.Max(0f, Hp - (blocked ? damageWhenBlocked : damage));
 
-        // Push away from the attacker
         Vector3 pushDir = transform.position - attacker.transform.position;
         pushDir.y = 0f;
         pushDir.Normalize();
         Move(pushDir * (blocked ? blockedKnockback : knockback));
 
-        // A clean hit interrupts the victim's punch and stuns them briefly
         if (!blocked)
         {
             if (_punchRoutine != null)
@@ -229,12 +214,29 @@ public class Fighter : MonoBehaviour
         _game.OnDamage(this);
     }
 
-    // ===================== ANIMATION =====================
+    public void Fall()
+    {
+        if (_down)
+            return;
+
+        _down = true;
+        SetControl(false);
+
+        if (_punchRoutine != null)
+        {
+            StopCoroutine(_punchRoutine);
+            _punchRoutine = null;
+        }
+        _punching = false;
+        IsBlocking = false;
+
+        Play(fallState, 0.1f, true);
+    }
 
     private void UpdateAnimation()
     {
         if (_punching)
-            return; // punch animation is already playing
+            return;
 
         string target;
         if (IsBlocking)

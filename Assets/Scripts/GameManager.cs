@@ -21,7 +21,6 @@ public class GameManager : MonoBehaviour
 
     [Header("Mini-games")]
     [SerializeField] private string[] miniGameScenes;
-    [SerializeField] private string[] miniGameHints;
 
     [Header("References")]
     [SerializeField] private GameObject boardRoot;
@@ -88,12 +87,8 @@ public class GameManager : MonoBehaviour
         int gameIndex = NextGameIndex();
         _currentScene = miniGameScenes[gameIndex];
 
-        string hint = (miniGameHints != null && gameIndex < miniGameHints.Length
-                       && !string.IsNullOrEmpty(miniGameHints[gameIndex]))
-            ? miniGameHints[gameIndex]
-            : _currentScene;
 
-        SetPanelText(hint + "\n\nReady? Press SPACE to start", readyColor, readyFontSize);
+        SetPanelText("\n\nReady? Press SPACE to start", readyColor, readyFontSize);
         _state = State.Ready;
     }
 
