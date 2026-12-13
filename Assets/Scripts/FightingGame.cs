@@ -17,6 +17,7 @@ public class FightingGame : MonoBehaviour
     [SerializeField] private float maxHp = 6f;
     [SerializeField] private float matchTime = 60f;
     [SerializeField] private float endDelay = 3f;
+    [SerializeField] private float countdownStep = 1f;
 
     [Header("UI")]
     [SerializeField] private Slider hpBarX;
@@ -61,16 +62,12 @@ public class FightingGame : MonoBehaviour
         SetControl(false);
 
         for (int i = 3; i > 0; i--)
-        {
-            infoText.text = i.ToString();
-            yield return new WaitForSeconds(0.6f);
-        }
+            yield return TextPop.Show(infoText, i.ToString(), countdownStep);
 
-        infoText.text = "Fight!";
         SetControl(true);
         Playing = true;
 
-        yield return new WaitForSeconds(0.8f);
+        yield return TextPop.Show(infoText, "Fight!", 0.8f);
         if (infoText.text == "Fight!")
             infoText.text = "";
     }

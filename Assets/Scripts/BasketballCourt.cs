@@ -1,33 +1,45 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 public class BasketballCourt : MonoBehaviour
 {
     [Header("Objects")]
-    [SerializeField] private PlayerController[] players;  
-    [SerializeField] private Transform[] spawnPoints;   
+    [SerializeField] private PlayerController[] players;
+    [SerializeField] private Transform[] spawnPoints;
     [SerializeField] private Ball ball;
     [SerializeField] private Transform ballSpawn;
-    [SerializeField] private Transform hoopTarget;      
+    [SerializeField] private Transform hoopTarget;
 
     [Header("Rules")]
     [SerializeField] private int pointsToWin = 3;
     [SerializeField] private float matchTime = 60f;
     [SerializeField] private float pauseAfterScore = 1.5f;
+    [SerializeField] private float countdownStep = 1f;
 
     [Header("UI")]
     [SerializeField] private TMP_Text scoreText;
     [SerializeField] private TMP_Text timerText;
     [SerializeField] private TMP_Text infoText;
 
-    public PlayerController[] Players => players;
+    [Header("Ball possession UI")]
+    [SerializeField] private TMP_Text possessionText;
+    [SerializeField] private Image possessionImage;
+    [SerializeField] private Color textColor = Color.white;
+    [SerializeField] private Color colorX = new Color(0.25f, 0.5f, 1f);
+    [SerializeField] private Color colorO = new Color(1f, 0.3f, 0.3f);
+    [SerializeField] private Color colorFree = Color.white;
 
-    private readonly int[] _score = new int[3]; 
+    public PlayerController[] Players => players;
+    public Transform HoopTarget => hoopTarget;
+
+    private readonly int[] _score = new int[3];
     private float _timeLeft;
     private bool _playing;
     private bool _goldenPoint;
     private bool _finished;
+    private int _lastPossession = -1;
 
     private void Start()
     {
@@ -37,11 +49,14 @@ public class BasketballCourt : MonoBehaviour
 
         _timeLeft = matchTime;
         UpdateUI();
+        UpdatePossession(true);
         StartCoroutine(Kickoff());
     }
 
     private void Update()
     {
+        UpdatePossession(false);
+
         if (!_playing || _goldenPoint)
             return;
 
@@ -65,23 +80,18 @@ public class BasketballCourt : MonoBehaviour
         UpdateUI();
     }
 
-
     private IEnumerator Kickoff()
     {
         SetControl(false);
         ResetPositions();
 
         for (int i = 3; i > 0; i--)
-        {
-            infoText.text = i.ToString();
-            yield return new WaitForSeconds(0.6f);
-        }
+            yield return TextPop.Show(infoText, i.ToString(), countdownStep);
 
-        infoText.text = "GO!";
         SetControl(true);
         _playing = true;
 
-        yield return new WaitForSeconds(0.6f);
+        yield return TextPop.Show(infoText, "GO!", 0.6f);
         if (infoText.text == "GO!")
             infoText.text = _goldenPoint ? "Golden ball!" : "";
     }
@@ -108,7 +118,6 @@ public class BasketballCourt : MonoBehaviour
             p.SetControl(enabled);
     }
 
-  
     public void OnScored()
     {
         if (!_playing || _finished || ball.LastShooter == null)
@@ -151,7 +160,6 @@ public class BasketballCourt : MonoBehaviour
         MiniGameBridge.Finish(winner);
     }
 
- 
     public Vector3 CalculateShotVelocity(Vector3 start, float angle, float multiplier)
     {
         Vector3 d = hoopTarget.position - start;
@@ -162,7 +170,6 @@ public class BasketballCourt : MonoBehaviour
 
         float g = -Physics.gravity.y;
 
-     
         for (float a = angle; a <= 85f; a += 5f)
         {
             float rad = a * Mathf.Deg2Rad;
@@ -177,15 +184,34 @@ public class BasketballCourt : MonoBehaviour
             }
         }
 
-        return Vector3.up * 8f * multiplier; 
+        return Vector3.up * 8f * multiplier;
     }
 
+    private void UpdatePossession(bool force)
+    {
+        int holder = ball.Holder != null ? ball.Holder.PlayerId : 0;
+        if (!force && holder == _lastPossession)
+            return;
 
+        _lastPossession = holder;
+
+        Color color = holder == 1 ? colorX : holder == 2 ? colorO : colorFree;
+        string label = holder == 0 ? "-" : Name(holder);
+
+        if (possessionText != null)
+        {
+            possessionText.text = "Ball: " + label;
+            possessionText.color = textColor;
+        }
+
+        if (possessionImage != null)
+            possessionImage.color = color;
+    }
 
     private void UpdateUI()
     {
         scoreText.text = "X: " + _score[1] + "   O: " + _score[2];
-        timerText.text = _goldenPoint ? "--:--" : Mathf.CeilToInt(_timeLeft).ToString();
+        timerText.text = _goldenPoint ? "∞" : Mathf.CeilToInt(_timeLeft).ToString();
     }
 
     private string Name(int player) => player == 1 ? "X" : "O";

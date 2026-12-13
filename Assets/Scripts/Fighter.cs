@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class Fighter : MonoBehaviour
 {
@@ -36,6 +37,18 @@ public class Fighter : MonoBehaviour
     [SerializeField] private float punchDamage = 1f;
     [SerializeField] private float blockedDamage = 0.5f;
 
+    [Header("Block")]
+    [SerializeField] private float blockMaxTime = 1.5f;
+    [SerializeField] private float blockCooldown = 1f;
+    [SerializeField] private float blockRegenTime = 1f;
+    [SerializeField] private Slider blockBar;
+
+    [Header("Effects")]
+    [SerializeField] private GameObject hitEffectPrefab;
+    [SerializeField] private GameObject blockEffectPrefab;
+    [SerializeField] private Vector3 effectOffset = new Vector3(0f, 0.3f, 0f);
+    [SerializeField] private float effectLifetime = 1.5f;
+
     [Header("Hit reaction")]
     [SerializeField] private float knockback = 0.4f;
     [SerializeField] private float blockedKnockback = 0.2f;
@@ -59,6 +72,12 @@ public class Fighter : MonoBehaviour
     private Coroutine _punchRoutine;
     private string _currentState;
 
+    private float _blockEnergy = 1f;
+    private bool _blockOnCooldown;
+    private float _cooldownStart;
+    private float _cooldownFrom;
+    private bool _waitForBlockRelease;
+
     public void Init(FightingGame game, Fighter opponent, float maxHp, Vector3 arenaCenter, Vector2 arenaHalfSize)
     {
         _game = game;
@@ -71,6 +90,14 @@ public class Fighter : MonoBehaviour
             animator = GetComponentInChildren<Animator>();
         if (animator != null)
             animator.applyRootMotion = false;
+
+        if (blockBar != null)
+        {
+            blockBar.minValue = 0f;
+            blockBar.maxValue = 1f;
+            blockBar.value = 1f;
+            blockBar.interactable = false;
+        }
 
         FaceOpponent(true);
         Play(idleState, 0f, true);
@@ -94,7 +121,7 @@ public class Fighter : MonoBehaviour
         bool stunned = Time.time < _stunUntil;
         bool canAct = _controlEnabled && !stunned;
 
-        IsBlocking = canAct && !_punching && Input.GetKey(blockKey);
+        UpdateBlock(canAct);
 
         if (canAct && !_punching && !IsBlocking && Input.GetKeyDown(punchKey))
             _punchRoutine = StartCoroutine(PunchRoutine());
@@ -125,6 +152,54 @@ public class Fighter : MonoBehaviour
         right.Normalize();
 
         return Vector3.ClampMagnitude(forward * v + right * h, 1f);
+    }
+
+    private void UpdateBlock(bool canAct)
+    {
+        bool keyHeld = Input.GetKey(blockKey);
+        if (!keyHeld)
+            _waitForBlockRelease = false;
+
+        bool wantsBlock = canAct && !_punching && keyHeld
+            && !_blockOnCooldown && !_waitForBlockRelease && _blockEnergy > 0f;
+
+        if (wantsBlock)
+        {
+            _blockEnergy -= Time.deltaTime / blockMaxTime;
+            if (_blockEnergy <= 0f)
+            {
+                _blockEnergy = 0f;
+                wantsBlock = false;
+                _waitForBlockRelease = true;
+                StartBlockCooldown();
+            }
+        }
+        else if (_blockOnCooldown)
+        {
+            float t = (Time.time - _cooldownStart) / blockCooldown;
+            _blockEnergy = Mathf.Lerp(_cooldownFrom, 1f, t);
+            if (t >= 1f)
+            {
+                _blockEnergy = 1f;
+                _blockOnCooldown = false;
+            }
+        }
+        else
+        {
+            _blockEnergy = Mathf.Min(1f, _blockEnergy + Time.deltaTime / blockRegenTime);
+        }
+
+        IsBlocking = wantsBlock;
+
+        if (blockBar != null)
+            blockBar.value = _blockEnergy;
+    }
+
+    private void StartBlockCooldown()
+    {
+        _blockOnCooldown = true;
+        _cooldownStart = Time.time;
+        _cooldownFrom = _blockEnergy;
     }
 
     private void Move(Vector3 delta)
@@ -195,6 +270,8 @@ public class Fighter : MonoBehaviour
         bool blocked = IsBlocking;
         Hp = Mathf.Max(0f, Hp - (blocked ? damageWhenBlocked : damage));
 
+        SpawnEffect(blocked ? blockEffectPrefab : hitEffectPrefab);
+
         Vector3 pushDir = transform.position - attacker.transform.position;
         pushDir.y = 0f;
         pushDir.Normalize();
@@ -231,6 +308,27 @@ public class Fighter : MonoBehaviour
         IsBlocking = false;
 
         Play(fallState, 0.1f, true);
+    }
+
+    private void SpawnEffect(GameObject prefab)
+    {
+        if (prefab == null)
+            return;
+
+        GameObject effect = Instantiate(prefab, HeadPosition() + effectOffset, Quaternion.identity);
+        Destroy(effect, effectLifetime);
+    }
+
+    private Vector3 HeadPosition()
+    {
+        if (animator != null && animator.isHuman)
+        {
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head != null)
+                return head.position;
+        }
+
+        return transform.position + Vector3.up * 1.5f;
     }
 
     private void UpdateAnimation()

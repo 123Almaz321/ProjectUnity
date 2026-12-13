@@ -9,6 +9,7 @@ using TMPro;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
+
     public event Action<int, int> OnMarkPlaced;
 
     private enum State
@@ -21,6 +22,7 @@ public class GameManager : MonoBehaviour
 
     [Header("Mini-games")]
     [SerializeField] private string[] miniGameScenes;
+    [SerializeField] private string[] miniGameHints;
 
     [Header("References")]
     [SerializeField] private GameObject boardRoot;
@@ -38,6 +40,7 @@ public class GameManager : MonoBehaviour
     private State _state;
     private int _placingPlayer;
     private string _currentScene;
+
     private readonly List<int> _gameBag = new List<int>();
     private int _lastGameIndex = -1;
 
@@ -75,7 +78,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-
     private void ShowReady()
     {
         if (miniGameScenes == null || miniGameScenes.Length == 0)
@@ -87,8 +89,12 @@ public class GameManager : MonoBehaviour
         int gameIndex = NextGameIndex();
         _currentScene = miniGameScenes[gameIndex];
 
+        string hint = (miniGameHints != null && gameIndex < miniGameHints.Length
+                       && !string.IsNullOrEmpty(miniGameHints[gameIndex]))
+            ? miniGameHints[gameIndex]
+            : _currentScene;
 
-        SetPanelText("\n\nReady? Press SPACE to start", readyColor, readyFontSize);
+        SetPanelText(hint + "\n\nReady? Press SPACE to start", readyColor, readyFontSize);
         _state = State.Ready;
     }
 
@@ -133,12 +139,11 @@ public class GameManager : MonoBehaviour
     private IEnumerator GoAndLoad()
     {
         SetPanelText("GO!", goColor, goFontSize);
-        yield return new WaitForSeconds(goDuration);
+        yield return TextPop.Show(readyText, "GO!", goDuration);
 
         readyPanel.SetActive(false);
         yield return LoadMiniGame();
     }
-
 
     private IEnumerator LoadMiniGame()
     {
@@ -174,7 +179,6 @@ public class GameManager : MonoBehaviour
         _state = State.Placing;
         Debug.Log(PlayerName(winner) + " places a mark");
     }
-
 
     public void PlaceMark(int index)
     {

@@ -40,8 +40,8 @@ public class TimingGame : MonoBehaviour
     [Header("Cat animation")]
     [SerializeField] private string idleState = "Idle";
     [SerializeField] private string pushState = "ButtonPush";
-    [SerializeField] private float pushDuration = 0.8f;    
-    [SerializeField] private float pushHitDelay = 0.2f;       
+    [SerializeField] private float pushDuration = 0.8f;
+    [SerializeField] private float pushHitDelay = 0.2f;
 
     [Header("Button")]
     [SerializeField] private float buttonPressDepth = 0.05f;
@@ -60,11 +60,10 @@ public class TimingGame : MonoBehaviour
     [SerializeField] private Color loseColor = new Color(1f, 0.4f, 0.4f);
 
     private float _startTime;
-    private bool _accepting;  
-    private bool _hidden;     
+    private bool _accepting;
+    private bool _hidden;
 
     private TimingPlayer[] Players => new[] { playerX, playerO };
-
 
     private void Start()
     {
@@ -113,7 +112,6 @@ public class TimingGame : MonoBehaviour
         MiniGameBridge.Finish(winner.playerId);
     }
 
-
     private IEnumerator PlayRound(string title, bool hidden)
     {
         float target = Mathf.Round(Random.Range(minTarget, maxTarget) * 100f) / 100f;
@@ -134,7 +132,7 @@ public class TimingGame : MonoBehaviour
         infoText.text = "Get ready...";
         yield return new WaitForSeconds(Random.Range(1.5f, 2.5f));
 
-        infoText.text = "Start!";
+        StartCoroutine(TextPop.Show(infoText, "Start!", 0.5f));
         _hidden = hidden;
         foreach (TimingPlayer p in Players)
             p.clockText.text = hidden ? hiddenPlaceholder : Format(0f);
@@ -207,7 +205,6 @@ public class TimingGame : MonoBehaviour
         }
     }
 
-
     private void Update()
     {
         foreach (TimingPlayer p in Players)
@@ -261,7 +258,6 @@ public class TimingGame : MonoBehaviour
 
         p.pressRoutine = null;
     }
-
 
     private string Format(float seconds)
     {
