@@ -18,6 +18,17 @@ public class BasketballCourt : MonoBehaviour
     [SerializeField] private float pauseAfterScore = 1.5f;
     [SerializeField] private float countdownStep = 1f;
 
+    [Header("Shot arc")]
+    [SerializeField] private float arcHeight = 1.2f;
+    [SerializeField] private float arcHeightPerMeter = 0.15f;
+
+    [Header("Ball reset")]
+    [SerializeField] private KeyCode resetKey = KeyCode.R;
+    [SerializeField] private Transform courtCenter;
+    [SerializeField] private Vector2 courtHalfSize = new Vector2(6f, 10f);
+    [SerializeField] private float outOfBoundsResetTime = 2f;
+    [SerializeField] private float idleHintDelay = 4f;
+
     [Header("UI")]
     [SerializeField] private TMP_Text scoreText;
     [SerializeField] private TMP_Text timerText;
@@ -43,6 +54,9 @@ public class BasketballCourt : MonoBehaviour
     private bool _goldenPoint;
     private bool _finished;
     private int _lastPossession = -1;
+    private float _freeBallTime;
+    private float _outOfBoundsTime;
+    private bool _showingResetHint;
 
     private void Start()
     {
@@ -59,6 +73,7 @@ public class BasketballCourt : MonoBehaviour
     private void Update()
     {
         UpdatePossession(false);
+        UpdateBallReset();
 
         if (!_playing || _goldenPoint)
             return;
@@ -107,8 +122,83 @@ public class BasketballCourt : MonoBehaviour
         ResetBall();
     }
 
+    private void UpdateBallReset()
+    {
+        if (!_playing)
+        {
+            HideResetHint();
+            return;
+        }
+
+        if (Input.GetKeyDown(resetKey))
+        {
+            ResetBall();
+            return;
+        }
+
+        if (ball.Holder != null)
+        {
+            _freeBallTime = 0f;
+            _outOfBoundsTime = 0f;
+            HideResetHint();
+            return;
+        }
+
+        _freeBallTime += Time.deltaTime;
+
+        if (!IsInsideCourt(ball.transform.position))
+        {
+            _outOfBoundsTime += Time.deltaTime;
+
+            if (_outOfBoundsTime >= outOfBoundsResetTime)
+            {
+                ResetBall();
+                return;
+            }
+
+            int secondsLeft = Mathf.CeilToInt(outOfBoundsResetTime - _outOfBoundsTime);
+            ShowResetHint("Ball out!\n<size=60%>Reset in " + secondsLeft + "</size>");
+            return;
+        }
+
+        _outOfBoundsTime = 0f;
+
+        if (_freeBallTime >= idleHintDelay)
+            ShowResetHint("Press " + resetKey + " to reset the ball");
+        else
+            HideResetHint();
+    }
+
+    private bool IsInsideCourt(Vector3 position)
+    {
+        Vector3 center = courtCenter != null ? courtCenter.position : ballSpawn.position;
+        return Mathf.Abs(position.x - center.x) <= courtHalfSize.x
+            && Mathf.Abs(position.z - center.z) <= courtHalfSize.y;
+    }
+
+    private void ShowResetHint(string message)
+    {
+        if (!_showingResetHint && !string.IsNullOrEmpty(infoText.text))
+            return;
+
+        _showingResetHint = true;
+        infoText.text = message;
+    }
+
+    private void HideResetHint()
+    {
+        if (!_showingResetHint)
+            return;
+
+        _showingResetHint = false;
+        infoText.text = "";
+    }
+
     public void ResetBall()
     {
+        _freeBallTime = 0f;
+        _outOfBoundsTime = 0f;
+        HideResetHint();
         if (ball.Holder != null)
             ball.Holder.TakeBall();
 
@@ -126,6 +216,7 @@ public class BasketballCourt : MonoBehaviour
         if (!_playing || _finished || ball.LastShooter == null)
             return;
 
+        HideResetHint();
         int scorer = ball.LastShooter.PlayerId;
         _score[scorer]++;
         AudioManager.Play(scoreClip);
@@ -164,31 +255,22 @@ public class BasketballCourt : MonoBehaviour
         MiniGameBridge.Finish(winner);
     }
 
-    public Vector3 CalculateShotVelocity(Vector3 start, float angle, float multiplier)
+    public Vector3 CalculateShotVelocity(Vector3 start, float multiplier)
     {
-        Vector3 d = hoopTarget.position - start;
-        Vector3 flatDir = new Vector3(d.x, 0f, d.z);
+        Vector3 target = hoopTarget.position;
+        Vector3 flatDir = new Vector3(target.x - start.x, 0f, target.z - start.z);
         float distance = flatDir.magnitude;
-        float height = d.y;
         flatDir = distance > 0.001f ? flatDir / distance : Vector3.forward;
 
         float g = -Physics.gravity.y;
+        float apexY = Mathf.Max(start.y, target.y) + arcHeight + arcHeightPerMeter * distance;
 
-        for (float a = angle; a <= 85f; a += 5f)
-        {
-            float rad = a * Mathf.Deg2Rad;
-            float cos = Mathf.Cos(rad);
-            float denominator = 2f * cos * cos * (distance * Mathf.Tan(rad) - height);
+        float verticalSpeed = Mathf.Sqrt(2f * g * (apexY - start.y));
+        float timeUp = verticalSpeed / g;
+        float timeDown = Mathf.Sqrt(2f * (apexY - target.y) / g);
+        float horizontalSpeed = distance / (timeUp + timeDown);
 
-            if (denominator > 0f)
-            {
-                float speed = Mathf.Sqrt(g * distance * distance / denominator) * multiplier;
-                Vector3 direction = flatDir * cos + Vector3.up * Mathf.Sin(rad);
-                return direction * speed;
-            }
-        }
-
-        return Vector3.up * 8f * multiplier;
+        return (flatDir * horizontalSpeed + Vector3.up * verticalSpeed) * multiplier;
     }
 
     private void UpdatePossession(bool force)
@@ -219,4 +301,14 @@ public class BasketballCourt : MonoBehaviour
     }
 
     private string Name(int player) => player == 1 ? "X" : "O";
+
+    private void OnDrawGizmosSelected()
+    {
+        Transform centerSource = courtCenter != null ? courtCenter : ballSpawn;
+        if (centerSource == null)
+            return;
+
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(centerSource.position, new Vector3(courtHalfSize.x * 2f, 0.1f, courtHalfSize.y * 2f));
+    }
 }

@@ -5,36 +5,35 @@ using UnityEngine.UI;
 public class PlayerController : MonoBehaviour
 {
     [Header("Player")]
-    [SerializeField] private int playerId = 1; 
+    [SerializeField] private int playerId = 1;
 
-    [Header("Control")]
+    [Header("Controls")]
     [SerializeField] private KeyCode upKey = KeyCode.W;
     [SerializeField] private KeyCode downKey = KeyCode.S;
     [SerializeField] private KeyCode leftKey = KeyCode.A;
     [SerializeField] private KeyCode rightKey = KeyCode.D;
     [SerializeField] private KeyCode actionKey = KeyCode.Space;
 
-    [Header("Moving")]
+    [Header("Movement")]
     [SerializeField] private float moveSpeed = 6f;
     [SerializeField] private float carrySpeedMultiplier = 0.85f;
-    [SerializeField] private float chargeSpeedMultiplier = 0.35f; 
+    [SerializeField] private float chargeSpeedMultiplier = 0.35f;
     [SerializeField] private float turnSpeed = 14f;
 
-    [Header("Dash steal")]
+    [Header("Dash / steal")]
     [SerializeField] private float dashSpeed = 14f;
     [SerializeField] private float dashDuration = 0.18f;
     [SerializeField] private float dashCooldown = 0.8f;
     [SerializeField] private float stealRadius = 1.4f;
     [SerializeField] private float stealImmunity = 1f;
 
-    [Header("Throw")]
-    [SerializeField] private Transform holdPoint;    
-    [SerializeField] private Transform dribblePoint;   
-    [SerializeField] private float chargeSpeed = 1.4f;  
-    [SerializeField] private float launchAngle = 55f;
+    [Header("Shot")]
+    [SerializeField] private Transform holdPoint;
+    [SerializeField] private Transform dribblePoint;
+    [SerializeField] private float chargeSpeed = 1.4f;
     [SerializeField] private float minPowerMultiplier = 0.85f;
     [SerializeField] private float maxPowerMultiplier = 1.15f;
-    [SerializeField] private Slider chargeBar;          
+    [SerializeField] private Slider chargeBar;
 
     public int PlayerId => playerId;
     public Transform HoldPoint => holdPoint;
@@ -102,7 +101,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-
     private void Update()
     {
         if (!_controlEnabled)
@@ -158,7 +156,6 @@ public class PlayerController : MonoBehaviour
             Shoot();
     }
 
-
     private void FixedUpdate()
     {
         Vector3 velocity;
@@ -178,10 +175,9 @@ public class PlayerController : MonoBehaviour
             velocity = _input * speed;
         }
 
-        velocity.y = _rb.linearVelocity.y; 
+        velocity.y = _rb.linearVelocity.y;
         _rb.linearVelocity = velocity;
     }
-
 
     private void StartDash()
     {
@@ -213,7 +209,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-
     public void GiveBall(Ball ball)
     {
         _ball = ball;
@@ -231,7 +226,7 @@ public class PlayerController : MonoBehaviour
     private void Shoot()
     {
         float multiplier = Mathf.Lerp(minPowerMultiplier, maxPowerMultiplier, _power);
-        Vector3 velocity = _court.CalculateShotVelocity(holdPoint.position, launchAngle, multiplier);
+        Vector3 velocity = _court.CalculateShotVelocity(holdPoint.position, multiplier);
 
         Ball ball = _ball;
         _ball = null;

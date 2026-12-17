@@ -26,6 +26,7 @@ public class Ball : MonoBehaviour
     public BallState State { get; private set; } = BallState.Free;
     public PlayerController Holder { get; private set; }
     public PlayerController LastShooter { get; private set; }
+    public bool PassedUpThroughHoop { get; private set; }
     public Rigidbody Rb { get; private set; }
 
     private Collider _collider;
@@ -113,8 +114,14 @@ public class Ball : MonoBehaviour
         }
     }
 
+    public void MarkPassedUpThroughHoop()
+    {
+        PassedUpThroughHoop = true;
+    }
+
     public void Attach(PlayerController holder)
     {
+        PassedUpThroughHoop = false;
         Holder = holder;
         State = BallState.Held;
         Rb.isKinematic = true;
@@ -128,6 +135,7 @@ public class Ball : MonoBehaviour
 
     public void Launch(Vector3 velocity, PlayerController shooter)
     {
+        PassedUpThroughHoop = false;
         Holder = null;
         LastShooter = shooter;
         State = BallState.Flying;
@@ -146,6 +154,7 @@ public class Ball : MonoBehaviour
 
     public void ResetTo(Vector3 position)
     {
+        PassedUpThroughHoop = false;
         StopAllCoroutines();
         Holder = null;
         LastShooter = null;

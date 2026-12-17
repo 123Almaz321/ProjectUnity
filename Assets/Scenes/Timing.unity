@@ -887,7 +887,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -75}
   m_SizeDelta: {x: 300, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &329373019
@@ -915,7 +915,7 @@ Transform:
   m_GameObject: {fileID: 329373019}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.38268343, z: 0, w: 0.92387956}
-  m_LocalPosition: {x: 0.6, y: 0.44, z: -8}
+  m_LocalPosition: {x: 0.4970001, y: 0.44, z: -6.548}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1095,7 +1095,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 230, y: 50}
+  m_SizeDelta: {x: 230, y: 170}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &429712660
 MonoBehaviour:
@@ -1117,7 +1117,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter - stop
+  m_text: 'Enter - stop
+
+
+    STOP ON THE DOT!'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1801,7 +1804,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 960163d385d07ad47923e5bb15b7a481, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 4.1446
+      value: 3.4603696
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 960163d385d07ad47923e5bb15b7a481, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2450,7 +2453,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 960163d385d07ad47923e5bb15b7a481, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.40576977
+      value: -1.09
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 960163d385d07ad47923e5bb15b7a481, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2813,7 +2816,7 @@ Transform:
   m_GameObject: {fileID: 1410383551}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.569, y: 0.25, z: -6.17}
+  m_LocalPosition: {x: 2.466, y: 0.25, z: -4.718}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2845,7 +2848,7 @@ Transform:
   m_GameObject: {fileID: 1537494307}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.034899585, z: 0, w: 0.99939084}
-  m_LocalPosition: {x: -2.607, y: 0.25, z: -6.352}
+  m_LocalPosition: {x: -2.71, y: 0.25, z: -4.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2887,8 +2890,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -200, y: 140}
-  m_SizeDelta: {x: 300, y: 70}
+  m_AnchoredPosition: {x: -200, y: 86.630005}
+  m_SizeDelta: {x: 300, y: 173.26}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1553832865
 MonoBehaviour:
@@ -3212,7 +3215,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 230, y: 50}
+  m_SizeDelta: {x: 230, y: 170}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1695070282
 MonoBehaviour:
@@ -3234,7 +3237,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Space - stop
+  m_text: 'Space - stop
+
+
+    STOP ON THE DOT!'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3835,8 +3841,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 200, y: 140}
-  m_SizeDelta: {x: 300, y: 70}
+  m_AnchoredPosition: {x: 200, y: 77.17}
+  m_SizeDelta: {x: 300, y: 192.179}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1837203334
 MonoBehaviour:
@@ -4050,7 +4056,7 @@ Transform:
   m_GameObject: {fileID: 1935286084}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.38268343, z: 0, w: 0.92387956}
-  m_LocalPosition: {x: -0.6, y: 0.44, z: -8}
+  m_LocalPosition: {x: -0.70299995, y: 0.44, z: -6.548}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
